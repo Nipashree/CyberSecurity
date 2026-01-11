@@ -1,0 +1,450 @@
+<!-- <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Election DApp - India Voting System</title>
+  
+  <!-- ethers.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+
+  
+  <!-- Bootstrap 5 CSS CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(to bottom, 
+        #FF9933 0%, #FF9933 33%, 
+        #FFFFFF 33%, #FFFFFF 66%, 
+        #138808 66%, #138808 100%);
+      color: #222;
+      min-height: 100vh;
+      margin: 0;
+      background-attachment: fixed;
+    }
+
+    .container {
+      max-width: 900px;
+    }
+
+    .header {
+      text-align: center;
+      padding: 2.5rem 0;
+      text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+    }
+
+    .header h1 {
+      font-size: 3.2rem;
+      font-weight: bold;
+      color: white;
+    }
+
+    .status-card {
+      background: rgba(255,255,255,0.92);
+      border-radius: 12px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+      margin-bottom: 2rem;
+    }
+
+    .tab-buttons .btn {
+      font-size: 1.2rem;
+      padding: 0.8rem 2.5rem;
+      font-weight: bold;
+      transition: all 0.3s;
+    }
+
+    .candidate-card {
+      background: rgba(255,255,255,0.95);
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+      transition: transform 0.25s;
+    }
+
+    .candidate-card:hover {
+      transform: translateY(-6px);
+    }
+
+    .vote-btn {
+      min-width: 140px;
+    }
+
+    .glow-voted {
+      animation: glow 1.8s infinite alternate;
+      box-shadow: 0 0 0 0 rgba(40,167,69,0.7);
+    }
+
+    @keyframes glow {
+      from { box-shadow: 0 0 0 0 rgba(40,167,69,0.4); }
+      to   { box-shadow: 0 0 15px 10px rgba(40,167,69,0.0); }
+    }
+
+    .result-card {
+      border-left: 8px solid #138808;
+      background: rgba(255,255,255,0.97);
+    }
+
+    .result-card.top {
+      border-left: 8px solid #FFD700;
+      background: rgba(255,215,0,0.15);
+    }
+
+    .no-candidates {
+      font-size: 2.2rem;
+      color: white;
+      text-shadow: 2px 2px 8px black;
+      padding: 4rem 0;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>Smart Election System</h1>
+    <p class="lead text-white fw-light mt-2">
+      Secure • Transparent • Decentralized Voting
+    </p>
+  </div>
+
+  <!-- Connection Status -->
+  <div id="connectionStatus" class="card status-card d-none">
+    <div class="card-body text-center">
+      <h5 class="text-success fw-bold mb-2">✓ Connected to Wallet</h5>
+      <p class="mb-1"><strong>Account:</strong> <span id="accountDisplay" class="font-monospace"></span></p>
+      <p class="mb-0 text-success" id="votedInfo"></p>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tab-buttons text-center mb-5">
+    <!-- <button class="btn btn-lg me-3 active" id="btnVoteTab" style="background:#FF9933; color:white; border:none;">
+      Add Candidates -->
+      <!-- Replace the old button with this -->
+    <a href="./js/candidate.html" class="btn nav-btn" style="background:#FF9933; color:white;">
+      Add Candidates
+    </a>
+      <script>
+      function goToAddCandidate() {
+        window.location.href = "add-candidate.html";
+      }
+      </script>
+
+    </button>
+    <button class="btn btn-lg" id="btnResultsTab" style="background:#138808; color:white; border:none;">
+      Results
+    </button>
+  </div>
+
+  <!-- Loading -->
+  <div id="loading" class="text-center my-5 d-none">
+    <div class="spinner-border text-light" style="width:3rem;height:3rem;" role="status"></div>
+    <p class="text-white mt-3">Loading blockchain data...</p>
+  </div>
+
+  <!-- Voting Section -->
+  <div id="voteSection">
+    <h3 class="text-center text-white mb-4 fw-bold">Cast Your Valuable Vote</h3>
+
+    <div id="noCandidatesVote" class="no-candidates text-center d-none">
+      No candidates yet...
+    </div>
+
+    <div id="candidatesList" class="row g-4"></div>
+
+    <!-- Admin Add Candidate -->
+    <div id="adminPanel" class="mt-5 d-none">
+      <div class="card shadow" style="background:rgba(255,255,255,0.92)">
+        <div class="card-body">
+          <h5 class="text-center mb-4">Admin: Add New Candidate</h5>
+          <div class="input-group input-group-lg">
+            <input type="text" id="newCandidateInput" class="form-control" placeholder="Candidate name">
+            <button class="btn btn-warning" id="addCandidateBtn">Add Candidate</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results Section -->
+  <div id="resultsSection" class="d-none">
+    <h3 class="text-center text-white mb-5 fw-bold">Live Election Results</h3>
+
+    <div id="noResults" class="no-candidates text-center d-none">
+      No votes recorded yet
+    </div>
+
+    <div id="resultsList" class="row g-4"></div>
+  </div>
+</div>
+
+<script>
+// ──────────────────────────────────────────────────────────────────────────────
+// Global variables
+// ──────────────────────────────────────────────────────────────────────────────
+let provider, signer, contract;
+const contractAddress = ""; // ← Will be filled from artifact
+let isOwner = false;
+let hasVoted = false;
+let votedCandidateName = "";
+
+// Network ID for Ganache (most common values)
+const GANACHE_NETWORK_ID = "1337";
+
+// ABI & Address from Truffle artifact (you need to update this!)
+const ARTIFACT = {
+  // Paste your Election.json content here or load it
+  // For simplicity we assume you copy-paste abi and address
+  abi: [
+    // ← Paste your full ABI array here from build/contracts/Election.json
+    // Example minimal ABI (update with your real one):
+    "function candidatesCount() view returns (uint256)",
+    "function candidates(uint256) view returns (string name, uint256 voteCount)",
+    "function voters(address) view returns (bool)",
+    "function votedFor(address) view returns (uint256)",
+    "function owner() view returns (address)",
+    "function addCandidate(string memory _name)",
+    "function vote(uint256 _candidateId)"
+  ],
+  networks: {
+    "1337": {
+      address: "0xYourDeployedElectionAddressHere"   // ← CHANGE THIS after truffle migrate
+    }
+  }
+};
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Connect Wallet
+// ──────────────────────────────────────────────────────────────────────────────
+async function connectWallet() {
+  if (!window.ethereum) {
+    alert("Please install MetaMask!");
+    return;
+  }
+
+  try {
+    const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+    const account = accounts[0];
+
+    provider = new ethers.providers.Web3Provider(window.ethereum);
+    signer = provider.getSigner();
+
+    const network = await provider.getNetwork();
+    const networkId = network.chainId.toString();
+
+    if (networkId !== GANACHE_NETWORK_ID) {
+      alert(`Please connect to Ganache network (ID: ${GANACHE_NETWORK_ID})`);
+      return;
+    }
+
+    const address = ARTIFACT.networks[GANACHE_NETWORK_ID]?.address;
+    if (!address) {
+      alert("Contract not deployed! Run: truffle migrate --reset");
+      return;
+    }
+
+    contract = new ethers.Contract(address, ARTIFACT.abi, signer);
+
+    document.getElementById("accountDisplay").textContent = 
+      account.slice(0,6) + "..." + account.slice(-4);
+
+    document.getElementById("connectionStatus").classList.remove("d-none");
+
+    await loadAllData(account);
+
+  } catch (err) {
+    console.error(err);
+    alert("Connection failed");
+  }
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Load all blockchain data
+// ──────────────────────────────────────────────────────────────────────────────
+async function loadAllData(account) {
+  document.getElementById("loading").classList.remove("d-none");
+
+  try {
+    const count = Number(await contract.candidatesCount());
+
+    const cands = [];
+    for (let i = 1; i <= count; i++) {
+      const [name, voteCount] = await contract.candidates(i);
+      cands.push({ id: i, name, voteCount: Number(voteCount) });
+    }
+
+    hasVoted = await contract.voters(account);
+    const ownerAddr = await contract.owner();
+    isOwner = ownerAddr.toLowerCase() === account.toLowerCase();
+
+    if (hasVoted) {
+      const votedId = Number(await contract.votedFor(account));
+      if (votedId > 0) {
+        const [name] = await contract.candidates(votedId);
+        votedCandidateName = name;
+        document.getElementById("votedInfo").innerHTML = 
+          `You voted for: <strong class="text-success">${name}</strong>`;
+      }
+    }
+
+    renderCandidates(cands);
+    renderResults(cands);
+
+    if (isOwner) {
+      document.getElementById("adminPanel").classList.remove("d-none");
+    }
+
+  } catch (e) {
+    console.error(e);
+  } finally {
+    document.getElementById("loading").classList.add("d-none");
+  }
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Render Voting candidates
+// ──────────────────────────────────────────────────────────────────────────────
+function renderCandidates(candidates) {
+  const container = document.getElementById("candidatesList");
+  container.innerHTML = "";
+
+  if (candidates.length === 0) {
+    document.getElementById("noCandidatesVote").classList.remove("d-none");
+    return;
+  }
+
+  document.getElementById("noCandidatesVote").classList.add("d-none");
+
+  candidates.forEach(cand => {
+    const card = document.createElement("div");
+    card.className = "col-md-6";
+    card.innerHTML = `
+      <div class="candidate-card p-4 text-center">
+        <h4 class="fw-bold mb-3">${cand.name}</h4>
+        <p class="text-muted mb-4">Candidate</p>
+
+        ${hasVoted && votedCandidateName === cand.name ? 
+          `<button class="btn btn-success btn-lg vote-btn glow-voted" disabled>
+            Voted ✓
+          </button>` :
+          `<button class="btn btn-outline-primary btn-lg vote-btn" 
+                  ${hasVoted ? 'disabled' : ''} 
+                  onclick="voteFor(${cand.id}, '${cand.name}')">
+            ${hasVoted ? 'Already Voted' : 'Vote'}
+          </button>`}
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Render Results (sorted)
+function renderResults(candidates) {
+  const container = document.getElementById("resultsList");
+  container.innerHTML = "";
+
+  if (candidates.length === 0) {
+    document.getElementById("noResults").classList.remove("d-none");
+    return;
+  }
+
+  document.getElementById("noResults").classList.add("d-none");
+
+  const sorted = [...candidates].sort((a,b) => b.voteCount - a.voteCount);
+
+  sorted.forEach((cand, index) => {
+    const card = document.createElement("div");
+    card.className = "col-12";
+    card.innerHTML = `
+      <div class="result-card card p-3 mb-3 ${index === 0 ? 'top' : ''}">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h5 class="mb-1">${index === 0 ? '🏆 ' : ''}${cand.name}</h5>
+            <small class="text-muted">Candidate</small>
+          </div>
+          <div class="text-end">
+            <h4 class="mb-0 text-primary">${cand.voteCount}</h4>
+            <small>Votes</small>
+          </div>
+        </div>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Vote function
+// ──────────────────────────────────────────────────────────────────────────────
+async function voteFor(id, name) {
+  if (!contract) return alert("Please connect wallet first");
+
+  try {
+    const tx = await contract.vote(id);
+    await tx.wait();
+    alert(`Successfully voted for ${name}!`);
+    await loadAllData(await signer.getAddress());
+  } catch (e) {
+    console.error(e);
+    alert("Vote failed. You may have already voted.");
+  }
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Add Candidate (Admin)
+// ──────────────────────────────────────────────────────────────────────────────
+async function addNewCandidate() {
+  const name = document.getElementById("newCandidateInput").value.trim();
+  if (!name) return;
+
+  try {
+    const tx = await contract.addCandidate(name);
+    await tx.wait();
+    document.getElementById("newCandidateInput").value = "";
+    alert("Candidate added successfully!");
+    await loadAllData(await signer.getAddress());
+  } catch (e) {
+    console.error(e);
+    alert("Failed to add candidate");
+  }
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Tab switching
+// ──────────────────────────────────────────────────────────────────────────────
+document.getElementById("btnVoteTab").onclick = function() {
+  document.getElementById("voteSection").classList.remove("d-none");
+  document.getElementById("resultsSection").classList.add("d-none");
+  this.classList.add("active");
+  document.getElementById("btnResultsTab").classList.remove("active");
+};
+
+document.getElementById("btnResultsTab").onclick = function() {
+  document.getElementById("voteSection").classList.add("d-none");
+  document.getElementById("resultsSection").classList.remove("d-none");
+  this.classList.add("active");
+  document.getElementById("btnVoteTab").classList.remove("active");
+};
+
+// Event listeners
+document.getElementById("addCandidateBtn").onclick = addNewCandidate;
+
+// Auto connect if already connected
+window.addEventListener("load", () => {
+  if (window.ethereum) {
+    window.ethereum.request({ method: "eth_accounts" })
+      .then(accounts => {
+        if (accounts.length > 0) {
+          connectWallet();
+        }
+      });
+  }
+});
+</script>
+
+</body>
+</html>
