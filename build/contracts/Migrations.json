@@ -2433,12 +2433,12 @@
     "5777": {
       "events": {},
       "links": {},
-      "address": "0xE1Fe913986F167e99E1152CF9040199a91dC5719",
-      "transactionHash": "0x8a163f334c5fc2d213706df31aedb1a509aa51cbad71090d33f17881e0a04c81"
+      "address": "0x84aFA6C4Cf6383A83470b8080aA247D6B8f8FaB7",
+      "transactionHash": "0x881715496303161d1cbcbba298b90a9d6a060c907211055bcbb161448be145ff"
     }
   },
   "schemaVersion": "3.4.16",
-  "updatedAt": "2026-01-11T07:35:14.862Z",
+  "updatedAt": "2026-01-12T07:02:35.222Z",
   "networkType": "ethereum",
   "devdoc": {
     "kind": "dev",
